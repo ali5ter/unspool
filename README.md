@@ -140,19 +140,34 @@ cache_verdicts            = true
 
 `scripts/` holds what Installation/Quick start run, plus working examples for the
 `[classifier]` hooks above — `unspool` just shells out to whatever command you configure, so
-these are reference implementations, not hardcoded behaviour:
+these are reference implementations, not hardcoded behaviour. `install-deps.sh` and
+`setup-gcp.sh` both print their progress via [`pfb`](https://github.com/ali5ter/pfb)
+(`brew tap ali5ter/pfb && brew install pfb`); `setup-gcp.sh` also needs `gcloud`.
 
 | Script | Purpose |
 | --- | --- |
 | `install-deps.sh` | Installs the runtime dependencies (`mpv`, `yt-dlp`, `chafa`) via Homebrew/apt/pacman — see Installation. |
 | `setup-gcp.sh` | Creates/selects a GCP project and enables the YouTube Data API v3 (Quick start step 1). |
-| `inspect-gemini.sh` | Example `classifier.inspect_command` (tier 2) — asks Gemini whether the selected video looks AI-generated, on-demand via `i`. |
-| `inspect-transcript-gemini.sh` | Example `classifier.transcript_command` (tier 1) — judges a new channel's newest video from its auto-generated transcript alone, run automatically during `--sync` when `auto_inspect_new_channels = true`. |
+| `inspect-gemini.sh` | `classifier.inspect_command` (tier 2) — asks Gemini whether the selected video looks AI-generated, on-demand via `i`. |
+| `inspect-transcript-gemini.sh` | `classifier.transcript_command` (tier 1) — judges a new channel's newest video from its auto-generated transcript alone, run automatically during `--sync` when `auto_inspect_new_channels = true`. |
 
-The two Gemini scripts need `curl`, `jq`, `yt-dlp`, and a
-[`GEMINI_API_KEY`](https://aistudio.google.com/apikey) — export it, or copy
-`scripts/.env.template` to `scripts/.env` (gitignored) and fill it in there so it survives
-across terminal sessions.
+`inspect-gemini.sh` and `inspect-transcript-gemini.sh` are the two Gemini scripts referenced
+above — both need `curl`, `jq`, and a [`GEMINI_API_KEY`](https://aistudio.google.com/apikey)
+(`inspect-gemini.sh` also needs `yt-dlp`, to resolve a video's title/description). Export the
+key, or copy `scripts/.env.template` to `scripts/.env` (gitignored) and fill it in there so it
+survives across terminal sessions.
+
+To wire either one up as a `[classifier]` hook:
+
+```toml
+[classifier]
+inspect_command           = "/absolute/path/to/scripts/inspect-gemini.sh"
+transcript_command        = "/absolute/path/to/scripts/inspect-transcript-gemini.sh"
+auto_inspect_new_channels = true
+```
+
+Use an absolute path — unspool runs the command from wherever it was launched, not from
+`scripts/`, so a relative path resolves unpredictably.
 
 ## Why not just use the YouTube app?
 
